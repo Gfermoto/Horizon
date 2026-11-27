@@ -71,6 +71,14 @@ class ContentAnalysis(BaseModel):
     risk_summary: Optional[str] = None
     recommended_action: Optional[str] = None
     brand_matched: Optional[str] = None
+    # Optional tender-radar fields (ignored by news and PR profiles). The
+    # analysis prompt asks for them; without the model they were silently
+    # dropped by pydantic before the digest ever saw them.
+    deadline_at: Optional[str] = None
+    fit_reason: Optional[str] = None
+    red_flags: List[str] = Field(default_factory=list)
+    required_licenses: List[str] = Field(default_factory=list)
+    estimated_effort: Optional[str] = None
 
 
 class ArtifactSource(BaseModel):

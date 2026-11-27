@@ -59,10 +59,19 @@ def item_to_dict(item: Any, *, language: str, index: int) -> Dict[str, Any]:
             "risk_summary",
             "recommended_action",
             "brand_matched",
+            "fit_reason",
+            "red_flags",
+            "required_licenses",
+            "estimated_effort",
         ):
             value = getattr(analysis, key, None)
             if value:
                 metadata.setdefault(key, value)
+        # The connector reads the deadline from the notice page; a model guess
+        # must never replace a parsed date.
+        deadline = getattr(analysis, "deadline_at", None)
+        if deadline:
+            metadata.setdefault("deadline_at", deadline)
 
     blocks: List[Dict[str, Any]] = []
     sources: List[Dict[str, Any]] = []
