@@ -1,23 +1,27 @@
 > **About this fork (`Gfermoto/Horizon`)**  
-> Production-oriented fork of [Thysrael/Horizon](https://github.com/Thysrael/Horizon) (MIT).  
-> Upstream remains the home of the project — please prefer contributing general fixes there when they apply cleanly.
+> Production engine fork of [Thysrael/Horizon](https://github.com/Thysrael/Horizon) (MIT).  
+> This repo is the **collection and scoring heart** of [Dawnwire](https://github.com/Gfermoto/Dawnwire):
+> multi-tenant runs, PR witnesses, tender fields, `digest.json` / `run_report.json` for the cabinet.  
+> Upstream remains the community home — prefer contributing general fixes there when they apply cleanly.
 >
-> **Why this fork exists:** daily digests that re-publish the *same story* from another outlet feel like spam. URL-only dedup is not enough.
+> **Why this fork exists:** daily digests that re-publish the *same story* from another outlet feel like spam. URL-only dedup is not enough. Dawnwire also needs honest partial runs, budgets, and a plugin boundary for private connectors (ЕИС, Telegram, …).
 >
 > **What we add on top of upstream**
 > - **Cross-day published memory** — skip items already covered in recent digests (URL + near-duplicate titles)
+> - **Event witnesses** — `event_dedup_mode: "witness"` keeps reprints as `is_witness` for PR confirmation (default remains `"drop"`)
 > - **AI topic dedup against already-published headlines** — catch paraphrased reprints (`life.ru` vs regional mirror, etc.)
 > - **Durable SQLite state** (`state.db`) — event memory with `is_update` detection, LLM analysis cache, per-source health
 > - **Cost control** — zero-LLM pre-filter, analysis cache, and hard token/cost ceilings per run
 > - **Versioned JSON export** (`digest.json` + `run_report.json`) for publishers and dashboards
+> - **Tender-ready analysis** — `entity_kind`, fit reason, red flags, deadline fields through export
 > - **Scraper plugin API** — `entry_points` + declarative `json_feed` sources, so any JSON API becomes a source
-> - **Harder RSS / extraction path** — more resilient fetch/extract for messy feeds
+> - **Harder RSS / extraction path** — resilient fetch/extract (timeouts + serialized trafilatura)
+> - **`ru-digest` profile** — Russian editorial voice used by Dawnwire niches
 >
-> **Docs:** [docs/FORK_ARCHITECTURE.md](docs/FORK_ARCHITECTURE.md) — data flow, config reference, plugin example.
+> **Docs:** [docs/FORK_ARCHITECTURE.md](docs/FORK_ARCHITECTURE.md) — guarantees, data flow, plugin boundary with Dawnwire.
 >
-> **Used by:** [Dawnwire](https://github.com/Gfermoto/Dawnwire) (private product: Telegram publisher + control plane). This engine repo stays open so others can reuse the anti-spam digests work without opening the product.
->
-> **Track upstream:** `git remote add upstream https://github.com/Thysrael/Horizon.git && git fetch upstream`  
+> **Remotes (canonical):** `origin` = this fork, `upstream` = Thysrael/Horizon.  
+> Sync: `git fetch upstream && git rebase upstream/main && git push --force-with-lease origin main`  
 > Key entry points: `src/storage/state.py`, `src/processing/published_memory.py`, `src/processing/prefilter.py`, `src/export/json_digest.py`, `src/scrapers/registry.py`.
 
 ---
