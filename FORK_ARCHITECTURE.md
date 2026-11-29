@@ -1,24 +1,30 @@
 # Fork architecture
 
-This fork (`Gfermoto/Horizon`) turns upstream Horizon into a **signal monitoring
-and anti-spam digest engine**. Upstream remains the home of the project; this
-document explains what we added, why, and where the boundary with the closed
-product (`Gfermoto/Dawnwire`) sits.
+This fork (`Gfermoto/Horizon`) is the **open engine heart** of
+[`Gfermoto/Dawnwire`](https://github.com/Gfermoto/Dawnwire): collection, scoring,
+memory, budgets and structured export. Dawnwire's control plane (tenants, lanes,
+billing, cabinet) stays closed; authenticated connectors (ЕИС, paid feeds) live
+as plugins outside this repo. Upstream (`Thysrael/Horizon`) remains the community
+home for general news-radar features.
 
 ## What this engine guarantees
 
-1. **A story is published once.** Identity is checked on three levels: platform
-   identity (`canonical_key`), normalized URL, near-duplicate headline, then the
-   AI-produced `event_key`. Reprints from another outlet do not ship again.
-2. **An amendment is not a duplicate.** When the same identity returns with
+1. **A story is published once** (news mode). Identity is checked on three levels:
+   platform identity (`canonical_key`), normalized URL, near-duplicate headline,
+   then the AI-produced `event_key`. Reprints from another outlet do not ship again.
+2. **PR mode can keep witnesses.** With `collection.event_dedup_mode: "witness"`,
+   a reprint is emitted with the same `event_key` and `is_witness: true` so the
+   cabinet can confirm a story from independent outlets.
+3. **An amendment is not a duplicate.** When the same identity returns with
    different content (tender price change, corrected deadline), the item is
    emitted with `is_update: true` instead of being silently dropped.
-3. **A broken source cannot take the run down.** Per-source health is recorded,
+4. **A broken source cannot take the run down.** Per-source health is recorded,
    repeated failures park the source, and `partial_failure` is a normal outcome.
-4. **A run cannot spend more than its budget.** Token and cost ceilings gate the
+5. **A run cannot spend more than its budget.** Token and cost ceilings gate the
    paid stages; the digest is marked `budget_truncated` instead of failing.
-5. **Downstream systems read JSON, not Markdown.** `digest.json` is versioned and
-   carries every field a publisher, CRM or tender dashboard needs.
+6. **Downstream systems read JSON, not Markdown.** `digest.json` is versioned and
+   carries every field a publisher, CRM or tender dashboard needs
+   (`entity_kind`, tender fit/red-flag/deadline metadata, `source_class` hooks).
 
 ## Data flow
 
@@ -207,12 +213,15 @@ private credential, it belongs behind the plugin boundary.
 
 ## Syncing with upstream
 
+Canonical remotes: `origin` → `Gfermoto/Horizon`, `upstream` → `Thysrael/Horizon`.
+
 ```bash
-git remote add upstream https://github.com/Thysrael/Horizon.git
 git fetch upstream
 git rebase upstream/main
+# resolve conflicts (keep Dawnwire defaults where intentional, e.g. Gemini model)
+git push --force-with-lease origin main
 ```
 
 General fixes (RSS encoding, extraction resilience, preflight checks) are good
-candidates for upstream pull requests; the memory/budget layer is deliberately
-fork-specific.
+candidates for upstream pull requests; the memory/budget/witness/tender layer is
+deliberately fork-specific.
