@@ -679,10 +679,11 @@ class CollectionConfig(BaseModel):
     # consecutive runs below ``min_source_yield``. Advisory, not destructive.
     min_source_yield: Optional[float] = Field(default=None, ge=0.0, le=1.0)
     mute_after_low_yield_runs: int = Field(default=0, ge=0)
-    # Connector bookkeeping written by the control plane: which external sources
-    # are active for this radar and which are present but disabled. The engine
-    # does not act on it, but rejecting it would fail every run that has any.
-    connectors: Optional[Dict[str, List[str]]] = None
+    # Connector bookkeeping from Dawnwire. Shape is free-form on purpose:
+    # ``active`` / ``disabled`` are id lists; ``packs`` is a nested map
+    # (gov/commercial → label + active/disabled). The engine does not act on
+    # it, but a strict Dict[str, List[str]] rejected ``packs`` and aborted every run.
+    connectors: Optional[Dict[str, Any]] = None
     # Per-request timeout for source fetching. A blocked host fails fast instead
     # of stalling the run through long retries.
     http_timeout_sec: float = Field(default=30.0, ge=5.0, le=120.0)
