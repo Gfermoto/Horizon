@@ -16,6 +16,10 @@ class FetchResult:
     items: List[ContentItem] = field(default_factory=list)
     failures: dict[str, str] = field(default_factory=dict)
     successful: int = 0
+    # Source-specific coverage statements that are not a failure: a second,
+    # token-gated layer that did not run must be visible in the run report
+    # instead of looking like "the source found nothing".
+    diagnostics: dict[str, object] = field(default_factory=dict)
 
     @property
     def status(self) -> Literal["success", "empty", "partial_failure", "failure"]:

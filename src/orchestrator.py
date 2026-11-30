@@ -121,6 +121,7 @@ class SourceFetchOutcome:
     items: List[ContentItem] = field(default_factory=list)
     error: Optional[str] = None
     failures: Dict[str, str] = field(default_factory=dict)
+    diagnostics: Dict[str, object] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, object]:
         result: Dict[str, object] = {
@@ -132,6 +133,8 @@ class SourceFetchOutcome:
             result["error"] = self.error
         if self.failures:
             result["failures"] = self.failures
+        if self.diagnostics:
+            result["diagnostics"] = self.diagnostics
         return result
 
 
@@ -1085,6 +1088,7 @@ class HorizonOrchestrator:
             items=items,
             error="; ".join(f"{source}: {error}" for source, error in result.failures.items()) or None,
             failures=result.failures,
+            diagnostics=dict(getattr(result, "diagnostics", None) or {}),
         )
 
     def _http_timeout(self) -> float:
