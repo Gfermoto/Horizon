@@ -79,9 +79,14 @@ class ContentAnalyzer:
                 except Exception as e:
                     logger.error("Error analyzing item %s: %s", item.id, e)
                     if item.processing:
+                        # A failed call is not "the model said this is unimportant":
+                        # score=None made the item vanish into the "none met the
+                        # threshold" digest, so a dead API key or an exhausted
+                        # balance looked exactly like a quiet news day. The reason
+                        # carries the failure so the run report can count it.
                         item.processing.analysis = ContentAnalysis(
                             score=None,
-                            reason="Analysis failed",
+                            reason=f"Analysis failed: {type(e).__name__}: {str(e)[:200]}",
                             summary=item.title,
                         )
                 if self.throttle_sec > 0 and index < len(items) - 1:

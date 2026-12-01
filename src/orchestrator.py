@@ -472,6 +472,19 @@ class HorizonOrchestrator:
 
             # 4. Analyze with AI
             analyzed_items = await self.analyze_items(merged_items)
+            failed_count = int((self.run_counters or {}).get("analysis_failed") or 0)
+            if failed_count and failed_count == len(analyzed_items):
+                # Every call failed: this is an outage of the model, not an empty
+                # result, and saying "none met the threshold" hides it.
+                self.console.print(
+                    f"{self.icons['warning']} Analysis unavailable: "
+                    f"{failed_count} of {len(analyzed_items)} calls failed. "
+                    "Проверьте ключ модели и баланс провайдера.\n"
+                )
+                raise RuntimeError(
+                    f"AI analysis failed for all {failed_count} items: "
+                    f"{(self.run_counters or {}).get('analysis_errors')}"
+                )
             self.console.print(
                 f"{self.icons['ai']} Analyzed {len(analyzed_items)} items with AI\n"
             )
@@ -1892,6 +1905,27 @@ class HorizonOrchestrator:
         )
 
         analyzed = await analyzer.analyze_batch(items)
+        # Count calls that died rather than scored: without this the run reports
+        # "analyzed N, none met the threshold" and a dead key or an empty balance
+        # is indistinguishable from a quiet day.
+        failed = [
+            item
+            for item in analyzed
+            if item.processing and item.processing.analysis
+            and item.processing.analysis.score is None
+            and str(item.processing.analysis.reason or "").startswith("Analysis failed")
+        ]
+        if failed:
+            counters = getattr(self, "run_counters", None)
+            if counters is not None:
+                counters["analysis_failed"] = len(failed)
+                counters["analysis_errors"] = sorted(
+                    {str(i.processing.analysis.reason)[:160] for i in failed}
+                )[:5]
+            self.console.print(
+                f"[red]{self.icons['warning']} {len(failed)} of {len(analyzed)} items "
+                f"failed analysis (check the model key and balance)[/red]"
+            )
         if analyzer.cache_hits:
             self.console.print(
                 f"   Reused {analyzer.cache_hits} cached analyses (no tokens spent)"
