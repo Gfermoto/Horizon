@@ -1587,11 +1587,19 @@ class TestHTTPStatusHandling:
         self._cleanup()
 
     def test_3xx_redirect_prints_warning(self):
+        """A 3xx that survives `safe_request` is reported, not silently dropped.
+
+        `safe_request` follows redirects itself and re-validates every hop, so a
+        real 301 with a Location never reaches this branch: the second hop is
+        resolved and a bogus host fails on DNS first. The test therefore returns a
+        redirect with no Location — the one shape that is handed back to the
+        handler — instead of asserting on a network lookup of `new-url.com`.
+        """
         notifier = self._make_notifier()
         mock_response = MagicMock()
-        mock_response.status_code = 301
+        mock_response.status_code = 302
         mock_response.text = ""
-        mock_response.headers = {"location": "https://new-url.com"}
+        mock_response.headers = {}
 
         mock_console = MagicMock()
 
