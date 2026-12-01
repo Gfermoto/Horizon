@@ -15,6 +15,12 @@ from .history import HistorySearchTool
 logger = logging.getLogger(__name__)
 
 
+def _brief(exc: BaseException, limit: int = 200) -> str:
+    """One line per failure: the raw ddgs error spans several log lines."""
+    text = " ".join(str(exc).split())
+    return text[:limit] + ("…" if len(text) > limit else "")
+
+
 @dataclass(frozen=True)
 class ToolResult:
     request_id: str
@@ -31,9 +37,19 @@ class WebSearchTool:
         if not isinstance(query, str) or not query.strip():
             raise ValueError("web_search requires a non-empty query")
         try:
-            raw = await asyncio.to_thread(DDGS().text, query.strip(), max_results=3)
+            # Brave answers 429 for automated traffic and ddgs then reports the
+            # failure per engine, which filled the log of every run. The backend
+            # list is explicit so the search keeps working on engines that answer;
+            # names must exist in ddgs.ENGINES["text"] (brave and bing are not
+            # interchangeable, and an unknown name fails the whole call).
+            raw = await asyncio.to_thread(
+                DDGS().text,
+                query.strip(),
+                max_results=3,
+                backend="duckduckgo,google,yandex",
+            )
         except Exception as exc:
-            logger.warning("web_search failed for %r: %s", query, exc)
+            logger.warning("web_search failed for %r: %s", query, _brief(exc))
             return []
         return [
             {

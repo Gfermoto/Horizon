@@ -18,8 +18,16 @@ _URL_SAFE_CHARS = ":/?#[]@!$&'*,;=~%+"
 
 
 def _escape_markdown(value: object) -> str:
-    """Render untrusted text literally while retaining its readable content."""
-    escaped = html.escape(str(value), quote=True)
+    """Render untrusted text literally while retaining its readable content.
+
+    Entities are decoded *before* escaping. Titles arrive from feeds that already
+    encode apostrophes and ampersands, and escaping that text again turned
+    ``Amazon&#x27;s`` into ``Amazon&\\#x27;s`` — the cabinet showed the entity
+    instead of the apostrophe. Undecoding first makes the round trip stable:
+    plain text stays plain, and real markup characters are still neutralised.
+    """
+    text = html.unescape(str(value))
+    escaped = html.escape(text, quote=False)
     escaped = _MARKDOWN_SPECIAL.sub(r"\\\1", escaped)
     return _MARKDOWN_BLOCK_START.sub(r"\1\\\2", escaped)
 
