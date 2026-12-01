@@ -34,7 +34,7 @@ def _escape_markdown(value: object) -> str:
         if decoded == text:
             break
         text = decoded
-    escaped = html.escape(text, quote=False)
+    escaped = html.escape(text, quote=True)
     escaped = _MARKDOWN_SPECIAL.sub(r"\\\1", escaped)
     return _MARKDOWN_BLOCK_START.sub(r"\1\\\2", escaped)
 
